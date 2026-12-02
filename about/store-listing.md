@@ -47,7 +47,13 @@ Layout
 
 Privacy
 YouTube Side has no analytics and sends nothing to its developer. Your settings, bookmarks, and notes stay in your browser's extension storage, and backups are files you save yourself. Transcripts come from YouTube itself, only when you open the Transcript view, and are never saved; only lines you quote into your notes are kept.
+
+More for YouTube from the same developer: https://watch.plurid.com
 ```
+
+## Homepage
+
+In the listing's homepage field: `https://watch.plurid.com/side`. The last line of the description points to the other extensions; it is the only way these users hear of them.
 
 ## Screenshots
 
