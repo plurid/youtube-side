@@ -47,11 +47,18 @@ While the panel is open with study mode on, clicking YouTube's own **Show transc
 
 The panel can be resized directly by dragging its bottom corner (always the corner facing the page content) - the size is remembered. The popup configures the background, blur strength, background opacity, side, exact width and height, and recommendations. Preferences are shared through extension storage and are validated on every read: dimensions are clamped to sensible bounds (width 320–1200, height 240–1200), so a corrupted value can never break the layout. The layout is applied through a scoped stylesheet and data attributes, never by overwriting YouTube's own inline styles, and it survives YouTube's in-page navigation.
 
+### Across YouTube
+
+Two switches in the popup act on every YouTube page and work whether the side panel is on or off. Until you turn them, Shorts are shown and no button is added.
+
+- **Shorts**: turn the switch off and Shorts leave YouTube: the Shorts entry in the guide, the Shorts shelves on the home page, in your subscriptions, and in search results, single Shorts among other videos, and the Shorts tab of a channel. A link to a Short opens it as a normal video on the watch page, and a channel's Shorts address opens the channel.
+- **Not interested button**: turn the switch on and a small button appears on the thumbnail of the recommended video under the pointer, on the home page and beside a video. One click does what **Not interested** in that video's menu does, without opening the menu. YouTube answers as it always does and offers its **Undo**. YouTube has this entry only when you are signed in; where it has none, the extension says so and changes nothing.
+
 ## Scope and permissions
 
 The content script runs only on www.youtube.com. The manifest requests only the `storage` and `unlimitedStorage` permissions (the latter lifts Chrome's 10 MB cap on extension storage so notes are never limited by count, and shows no warning at install); it has no background service, remote code, analytics, or network permission. The shortcuts are handled inside each YouTube page, so one tab cannot toggle another, and they are ignored while typing in the search box, comments, or any other text field.
 
-The only network activity is in the Transcript view, and only after you open it: the page may request a caption file from YouTube itself (the same request YouTube's player makes), or open YouTube's own transcript panel, which loads the transcript the way YouTube always does. Transcripts are kept in memory for the last three videos and are never stored or exported. Bookmarks and notes stay in local extension storage, one entry per video; backups are files you save yourself.
+The extension contacts no server of its own. Two of its features lead to requests to YouTube, each only when you act. In the Transcript view, after you open it, the page may request a caption file from YouTube itself (the same request YouTube's player makes), or open YouTube's own transcript panel, which loads the transcript the way YouTube always does. The Not interested button chooses the entry in YouTube's own menu, so YouTube records the choice as if you had opened the menu yourself. Hiding Shorts is a style rule in the page and sends nothing. Transcripts are kept in memory for the last three videos and are never stored or exported. Bookmarks and notes stay in local extension storage, one entry per video; backups are files you save yourself.
 
 ## Development
 

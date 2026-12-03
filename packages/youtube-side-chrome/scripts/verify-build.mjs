@@ -75,8 +75,9 @@ const assertBundleSize = async (filename, rawLimit, gzipLimit) => {
 
 // content script budget accommodates study mode (transcript/chapters/notes)
 // and player-adaptive geometry engines while remaining dependency-free; the
-// limits were raised in 1.1.0 to leave hotfix room above the trimmed build
-await assertBundleSize('contentscript.js', 70_000, 24_000);
+// limits were raised in 1.1.0 to leave hotfix room above the trimmed build,
+// and the raw one again for the Shorts switch and the Not interested button
+await assertBundleSize('contentscript.js', 78_000, 24_000);
 // React and styled-components, shared by the popup and the notes library
 await assertBundleSize('shared.js', 260_000, 85_000);
 await assertBundleSize('popup.js', 300_000, 90_000);

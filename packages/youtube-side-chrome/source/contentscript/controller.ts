@@ -9,6 +9,8 @@ import {
     subscribeOptions,
     updateOptions,
 } from '~data/options';
+import { shortsDestination } from './feed';
+import { NotInterestedButton } from './notInterested';
 import {
     APP_MODE_ATTRIBUTES,
     darkviewFilterIntensity,
@@ -55,6 +57,7 @@ import {
     POSITION_ATTRIBUTE,
     RELATED_HIDDEN_ATTRIBUTE,
     RELATED_ID,
+    SHORTS_ATTRIBUTE,
     STYLE_ID,
     STYLES,
     SUSPENDED_ATTRIBUTE,
@@ -82,7 +85,15 @@ const isEditableTarget = (target: EventTarget | null) =>
 
 const getElement = (id: string) => document.getElementById(id) as HTMLElement | null;
 
+/** Replaces the page's address without a new entry in the history; tests pass their own. */
+type Navigate = (address: string) => void;
+
+const replaceAddress: Navigate = (address) => {
+    window.location.replace(address);
+};
+
 export class YouTubeSideController {
+    private readonly navigate: Navigate;
     private active = false;
     private options: Options = { ...DEFAULT_OPTIONS };
     private started = false;
@@ -116,6 +127,9 @@ export class YouTubeSideController {
     private unsubscribeOptions: (() => void) | undefined;
     private studyPanel: StudyPanel | null = null;
     private markers: BookmarkMarkers | null = null;
+    private notInterested: NotInterestedButton | null = null;
+    /** the Shorts address that was last replaced, so one address is replaced once */
+    private leftShortsAt: string | null = null;
     private videoId: string | null = null;
     private readonly manualOverrides = new Map<string, boolean>();
     /** the panel was opened by an activation rule, not by the user */
@@ -123,6 +137,10 @@ export class YouTubeSideController {
     private effectiveVisible = false;
     private suspendReason: SuspendReason | null = null;
     private anchor: LayoutAnchor = 'viewport';
+
+    public constructor(navigate: Navigate = replaceAddress) {
+        this.navigate = navigate;
+    }
 
     public async start(): Promise<void> {
         if (this.started) {
@@ -136,6 +154,8 @@ export class YouTubeSideController {
         document.addEventListener('click', this.handleDocumentClick);
         document.addEventListener('yt-navigate-finish', this.handleNavigation);
         document.addEventListener('yt-page-data-updated', this.handleNavigation);
+        // fires as soon as the address changes, about a second before the page has loaded
+        document.addEventListener('yt-page-type-changed', this.handleAddressChange);
         document.addEventListener('fullscreenchange', this.handleModeChange);
         window.addEventListener('resize', this.scheduleApply);
         window.addEventListener('scroll', this.handleScroll, { passive: true });
@@ -155,10 +175,12 @@ export class YouTubeSideController {
 
         this.studyPanel = new StudyPanel({ follow: this.options.studyFollow });
         this.markers = new BookmarkMarkers();
+        this.notInterested = new NotInterestedButton();
         this.watchPage();
         this.syncVideo();
         this.evaluateAutoActivation();
 
+        this.applyShorts();
         this.scheduleApply();
         this.watchForTargets();
     }
@@ -173,6 +195,7 @@ export class YouTubeSideController {
         document.removeEventListener('click', this.handleDocumentClick);
         document.removeEventListener('yt-navigate-finish', this.handleNavigation);
         document.removeEventListener('yt-page-data-updated', this.handleNavigation);
+        document.removeEventListener('yt-page-type-changed', this.handleAddressChange);
         document.removeEventListener('fullscreenchange', this.handleModeChange);
         window.removeEventListener('resize', this.scheduleApply);
         window.removeEventListener('scroll', this.handleScroll);
@@ -192,6 +215,8 @@ export class YouTubeSideController {
         this.studyPanel = null;
         this.markers?.destroy();
         this.markers = null;
+        this.notInterested?.destroy();
+        this.notInterested = null;
 
         this.active = false;
         this.applyLayout();
@@ -267,6 +292,10 @@ export class YouTubeSideController {
             // binds the player, video, and page observers once YouTube renders them
             this.watchPage();
         }
+
+        // these two hold on every page, whether or not the panel is on
+        this.applyShorts();
+        this.notInterested?.setEnabled(this.options.notInterestedButton);
 
         const below = getElement(BELOW_ID);
         const chat = getElement(CHAT_ID);
@@ -402,6 +431,34 @@ export class YouTubeSideController {
 
         if (!this.needsTargets()) {
             this.stopObserver();
+        }
+    }
+
+    /**
+     * One attribute on the page root hides every place a Short is offered. A Shorts address is
+     * replaced as well: by the same video on the watch page, or by the page it belongs to.
+     *
+     * Besides every layout pass, this runs at once when the script starts and when the switch
+     * or the address changes: a layout pass waits for a frame, and a tab that is not shown
+     * draws none, so a Short opened in the background would keep its page until it is looked at.
+     */
+    private applyShorts(): void {
+        const root = document.documentElement;
+        if (!this.started || this.options.shorts) {
+            root.removeAttribute(SHORTS_ATTRIBUTE);
+            this.leftShortsAt = null;
+            return;
+        }
+
+        root.setAttribute(SHORTS_ATTRIBUTE, 'hidden');
+
+        const { pathname } = window.location;
+        const destination = shortsDestination(pathname);
+        if (!destination) {
+            this.leftShortsAt = null;
+        } else if (pathname !== this.leftShortsAt) {
+            this.leftShortsAt = pathname;
+            this.navigate(destination);
         }
     }
 
@@ -621,6 +678,7 @@ export class YouTubeSideController {
         this.options = options;
         this.studyPanel?.setFollowDefault(options.studyFollow);
         this.evaluateAutoActivation();
+        this.applyShorts();
         this.scheduleApply();
         this.watchForTargets();
     };
@@ -956,6 +1014,12 @@ export class YouTubeSideController {
         return false;
     };
 
+    /** YouTube changed the address in place; the page for it arrives about a second later. */
+    private handleAddressChange = (): void => {
+        this.applyShorts();
+        this.scheduleApply();
+    };
+
     private handleNavigation = (): void => {
         this.watchPage();
         this.syncVideo();
@@ -963,6 +1027,7 @@ export class YouTubeSideController {
             this.studyPanel?.handlePageDataReady();
         }
         this.evaluateAutoActivation();
+        this.applyShorts();
         this.scheduleApply();
         this.watchForTargets();
     };

@@ -131,6 +131,30 @@ describe('Options module', () => {
         expect(result.channelRules).toEqual({ '/c/test': 'always' });
     });
 
+    test('keeps Shorts shown and the Not interested button off until told otherwise', () => {
+        expect(DEFAULT_OPTIONS.shorts).toBe(true);
+        expect(DEFAULT_OPTIONS.notInterestedButton).toBe(false);
+
+        // options stored before these two existed
+        const before = Object.fromEntries(
+            Object.entries(DEFAULT_OPTIONS).filter(
+                ([key]) => key !== 'shorts' && key !== 'notInterestedButton',
+            ),
+        );
+        expect(normalizeOptions({ version: OPTIONS_VERSION, values: before })).toEqual(
+            DEFAULT_OPTIONS,
+        );
+
+        expect(normalizeOptions({ shorts: false, notInterestedButton: true })).toMatchObject({
+            shorts: false,
+            notInterestedButton: true,
+        });
+        expect(normalizeOptions({ shorts: 'no', notInterestedButton: 1 })).toMatchObject({
+            shorts: true,
+            notInterestedButton: false,
+        });
+    });
+
     test('normalizePreset and normalizePresets clamp and validate', () => {
         expect(normalizePreset(null)).toBeUndefined();
         expect(

@@ -575,6 +575,31 @@ const Popup = () => {
                 />
             </StyledSection>
 
+            {/* these two act on every YouTube page, with or without the panel */}
+            <StyledSection>
+                <h2>Across YouTube</h2>
+
+                <InputSwitch
+                    name="shorts"
+                    checked={options.shorts}
+                    atChange={() => {
+                        changeOption({ shorts: !options.shorts });
+                    }}
+                    theme={dewiki}
+                    style={switchStyle}
+                />
+
+                <InputSwitch
+                    name="not interested button"
+                    checked={options.notInterestedButton}
+                    atChange={() => {
+                        changeOption({ notInterestedButton: !options.notInterestedButton });
+                    }}
+                    theme={dewiki}
+                    style={switchStyle}
+                />
+            </StyledSection>
+
             <StyledDivider />
 
             <div>

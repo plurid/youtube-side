@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 
 import { YouTubeSideController } from '~contentscript/controller';
-import { DEFAULT_OPTIONS, OPTIONS_KEY, OPTIONS_VERSION } from '~data';
+import { DEFAULT_OPTIONS, OPTIONS_KEY, OPTIONS_VERSION, type Options } from '~data';
 
 import { type ChromeMock, createChromeMock } from './chrome';
+import { addCard, getHomeFeed, HOME_PAGE, movePointer } from './feed';
 
 const flushLayout = () =>
     new Promise<void>((resolve) => {
@@ -1123,6 +1124,186 @@ describe('YouTubeSideController', () => {
                 'YouTube shows the description and comments in its own panel',
             );
             controller.stop();
+        });
+    });
+
+    describe('across YouTube, with or without the panel', () => {
+        const storeOptions = (values: Partial<Options>) =>
+            mock.chrome.storage.local.set({
+                [OPTIONS_KEY]: {
+                    version: OPTIONS_VERSION,
+                    values: { ...DEFAULT_OPTIONS, ...values },
+                },
+            });
+
+        const visit = async (address: string) => {
+            window.history.pushState({}, '', address);
+            document.dispatchEvent(new Event('yt-page-type-changed'));
+            await flushLayout();
+        };
+
+        afterEach(() => {
+            window.history.pushState({}, '', '/');
+        });
+
+        test('hides Shorts on every page, whatever the panel does', async () => {
+            await storeOptions({ shorts: false });
+            const navigate = jest.fn();
+            const controller = new YouTubeSideController(navigate);
+            await controller.start();
+            await flushLayout();
+
+            const root = document.documentElement;
+            expect(controller.getState().active).toBe(false);
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+            expect(document.getElementById('youtube-side-styles')?.textContent).toContain(
+                'html[data-youtube-side-shorts="hidden"] :is(ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]), ',
+            );
+
+            controller.setActive(true);
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+            controller.setActive(false);
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+
+            // the switch in the popup, from any tab
+            await storeOptions({ shorts: true });
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBeUndefined();
+
+            await storeOptions({ shorts: false });
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+
+            controller.stop();
+            expect(root.dataset.youtubeSideShorts).toBeUndefined();
+            // none of these pages was a Shorts address
+            expect(navigate).not.toHaveBeenCalled();
+        });
+
+        test("plays a Short's address as a normal video, once for each address", async () => {
+            window.history.pushState({}, '', '/shorts/shortVideo1');
+            const navigate = jest.fn();
+            const controller = new YouTubeSideController(navigate);
+            await controller.start();
+            await flushLayout();
+
+            // Shorts are shown until the switch is turned off
+            expect(navigate).not.toHaveBeenCalled();
+
+            await storeOptions({ shorts: false });
+            await flushLayout();
+            expect(navigate).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo1');
+
+            // more passes while the browser replaces the page
+            document.dispatchEvent(new Event('yt-navigate-finish'));
+            window.dispatchEvent(new Event('resize'));
+            await flushLayout();
+            expect(navigate).toHaveBeenCalledTimes(1);
+
+            // YouTube moves inside the page: another Short, a channel's Shorts tab, the feed
+            await visit('/shorts/shortVideo2');
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo2');
+            await visit('/@NASA/shorts');
+            expect(navigate).toHaveBeenLastCalledWith('/@NASA');
+            await visit('/shorts/');
+            expect(navigate).toHaveBeenLastCalledWith('/');
+            expect(navigate).toHaveBeenCalledTimes(4);
+
+            // an ordinary page between two visits to the same Short
+            await visit('/@NASA/videos');
+            expect(navigate).toHaveBeenCalledTimes(4);
+            await visit('/shorts/shortVideo2');
+            expect(navigate).toHaveBeenCalledTimes(5);
+
+            // shown again: the address is left alone
+            await storeOptions({ shorts: true });
+            await flushLayout();
+            await visit('/shorts/shortVideo3');
+            expect(navigate).toHaveBeenCalledTimes(5);
+
+            await storeOptions({ shorts: false });
+            await flushLayout();
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo3');
+
+            controller.stop();
+            await visit('/shorts/shortVideo4');
+            expect(navigate).toHaveBeenCalledTimes(6);
+        });
+
+        test('does not wait for a frame, which a tab that is not shown never draws', async () => {
+            // a tab in the background: frames are asked for and never drawn
+            window.requestAnimationFrame = () => 1;
+            window.history.pushState({}, '', '/shorts/shortVideo1');
+            await storeOptions({ shorts: false });
+            const navigate = jest.fn();
+            const controller = new YouTubeSideController(navigate);
+            await controller.start();
+
+            const root = document.documentElement;
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+            expect(navigate).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo1');
+
+            // YouTube moves inside the page: the early event, and the one every navigation ends with
+            window.history.pushState({}, '', '/@NASA/shorts');
+            document.dispatchEvent(new Event('yt-page-type-changed'));
+            expect(navigate).toHaveBeenLastCalledWith('/@NASA');
+            window.history.pushState({}, '', '/shorts/shortVideo2');
+            document.dispatchEvent(new Event('yt-navigate-finish'));
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo2');
+            expect(navigate).toHaveBeenCalledTimes(3);
+
+            // the switch, turned in another tab
+            await storeOptions({ shorts: true });
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBeUndefined();
+            window.history.pushState({}, '', '/shorts/shortVideo3');
+            await storeOptions({ shorts: false });
+            await flushLayout();
+            expect(root.dataset.youtubeSideShorts).toBe('hidden');
+            expect(navigate).toHaveBeenLastCalledWith('/watch?v=shortVideo3');
+            expect(navigate).toHaveBeenCalledTimes(4);
+
+            controller.stop();
+            expect(root.dataset.youtubeSideShorts).toBeUndefined();
+        });
+
+        test('offers the Not interested button only while its switch is on', async () => {
+            document.body.insertAdjacentHTML('beforeend', HOME_PAGE);
+            const card = addCard(getHomeFeed(), 'homeVideo01');
+            const getButton = () => document.getElementById('youtube-side-not-interested');
+
+            const controller = new YouTubeSideController();
+            await controller.start();
+            await flushLayout();
+            movePointer(card.thumbnail, 300, 150);
+            expect(getButton()).toBeNull();
+
+            await storeOptions({ notInterestedButton: true });
+            await flushLayout();
+            movePointer(card.thumbnail, 300, 150);
+            expect(getButton()?.hidden).toBe(false);
+            expect(controller.getState().active).toBe(false);
+            expect(document.getElementById('youtube-side-styles')?.textContent).toContain(
+                'html[data-youtube-side-quiet-menu="true"] ytd-popup-container tp-yt-iron-dropdown { opacity: 0 !important;',
+            );
+
+            await storeOptions({ notInterestedButton: false });
+            await flushLayout();
+            expect(getButton()).toBeNull();
+
+            await storeOptions({ notInterestedButton: true });
+            await flushLayout();
+            movePointer(card.thumbnail, 300, 150);
+            expect(getButton()?.hidden).toBe(false);
+
+            controller.stop();
+            expect(getButton()).toBeNull();
+            movePointer(card.thumbnail, 301, 150);
+            expect(getButton()).toBeNull();
         });
     });
 });

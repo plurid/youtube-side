@@ -55,6 +55,12 @@ export interface Options {
     studyAutoOpen: StudyAutoOpen;
     /** bookmark ticks on YouTube's progress bar */
     bookmarkMarkers: boolean;
+
+    // across YouTube, with or without the Side panel
+    /** off removes Shorts from every page and plays a Short's address as a normal video */
+    shorts: boolean;
+    /** a one-click "Not interested" on the recommended video under the pointer */
+    notInterestedButton: boolean;
 }
 
 interface StoredOptions {
@@ -106,6 +112,9 @@ export const DEFAULT_OPTIONS: Readonly<Options> = Object.freeze({
     studyFollow: true,
     studyAutoOpen: 'off',
     bookmarkMarkers: true,
+
+    shorts: true,
+    notInterestedButton: false,
 });
 
 const defaults = (): Options => ({
@@ -305,6 +314,12 @@ export const normalizeOptions = (value: unknown): Options => {
         studyFollow: booleanOr(candidate.studyFollow, DEFAULT_OPTIONS.studyFollow),
         studyAutoOpen,
         bookmarkMarkers: booleanOr(candidate.bookmarkMarkers, DEFAULT_OPTIONS.bookmarkMarkers),
+
+        shorts: booleanOr(candidate.shorts, DEFAULT_OPTIONS.shorts),
+        notInterestedButton: booleanOr(
+            candidate.notInterestedButton,
+            DEFAULT_OPTIONS.notInterestedButton,
+        ),
     };
 };
 

@@ -564,6 +564,37 @@ describe('Popup', () => {
         });
     });
 
+    test('saves the two switches that act across YouTube', async () => {
+        const mock = createChromeMock({
+            [OPTIONS_KEY]: { version: OPTIONS_VERSION, values: DEFAULT_OPTIONS },
+        });
+        render(<Popup />);
+
+        expect(await screen.findByRole('heading', { name: 'Across YouTube' })).toBeInTheDocument();
+        const shorts = screen.getByRole('button', { name: 'shorts' });
+        const notInterested = screen.getByRole('button', { name: 'not interested button' });
+        expect(shorts).toHaveAttribute('aria-pressed', 'true');
+        expect(notInterested).toHaveAttribute('aria-pressed', 'false');
+
+        fireEvent.click(shorts);
+        fireEvent.click(notInterested);
+
+        await waitFor(() => {
+            expect(mock.data[OPTIONS_KEY]).toEqual({
+                version: OPTIONS_VERSION,
+                values: {
+                    ...DEFAULT_OPTIONS,
+                    shorts: false,
+                    notInterestedButton: true,
+                },
+            });
+        });
+        expect(screen.getByRole('button', { name: 'shorts' })).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        );
+    });
+
     test('says when YouTube serves its new layout or the panel stepped aside', async () => {
         const mock = createChromeMock({
             [OPTIONS_KEY]: { version: OPTIONS_VERSION, values: DEFAULT_OPTIONS },

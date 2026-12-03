@@ -1,4 +1,5 @@
 import { HEIGHT_MIN, WIDTH_MIN } from '~data/options';
+import { MENU, SHORTS_SURFACES } from './feed';
 
 export const BELOW_ID = 'below';
 export const CHAT_ID = 'chat-container';
@@ -18,6 +19,12 @@ export const HIDDEN_SECTIONS_ATTRIBUTE = 'data-youtube-side-hide';
 export const LAYOUT_ATTRIBUTE = 'data-youtube-side-layout';
 export const MARKERS_CLASS = 'youtube-side-markers';
 export const TOAST_CLASS = 'youtube-side-toast';
+
+// on the page root, so they hold on every page, with or without the panel
+export const SHORTS_ATTRIBUTE = 'data-youtube-side-shorts';
+export const QUIET_MENU_ATTRIBUTE = 'data-youtube-side-quiet-menu';
+export const NOT_INTERESTED_ID = 'youtube-side-not-interested';
+export const NOT_INTERESTED_SIZE = 32;
 
 export const WIDTH_PROPERTY = '--youtube-side-width';
 export const HEIGHT_PROPERTY = '--youtube-side-height';
@@ -55,6 +62,14 @@ html:not([dark]) #${BELOW_ID}[${ACTIVE_ATTRIBUTE}="true"] { --youtube-side-surfa
 .${MARKERS_CLASS} { position: absolute; inset: 0; z-index: 34; pointer-events: none; }
 .${MARKERS_CLASS}-tick { position: absolute; top: -3px; bottom: 0; width: 3px; margin-left: -1px; border-radius: 1px; background: #ffd54f; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
 .${TOAST_CLASS} { position: absolute; top: 16px; left: 50%; z-index: 80; transform: translateX(-50%); padding: 6px 14px; border-radius: 16px; background: rgba(15, 15, 15, 0.85); color: #fff; font: 500 13px Roboto, Arial, sans-serif; pointer-events: none; }
+.${TOAST_CLASS}-page { position: fixed; top: ${MASTHEAD_HEIGHT + 16}px; z-index: 2030; }
+html[${SHORTS_ATTRIBUTE}="hidden"] :is(${SHORTS_SURFACES.join(', ')}) { display: none !important; }
+html[${QUIET_MENU_ATTRIBUTE}="true"] ${MENU} { opacity: 0 !important; pointer-events: none !important; }
+#${NOT_INTERESTED_ID} { position: fixed; z-index: 2018; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: ${NOT_INTERESTED_SIZE}px; height: ${NOT_INTERESTED_SIZE}px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(15, 15, 15, 0.8); color: #fff; cursor: pointer; }
+#${NOT_INTERESTED_ID}[hidden] { display: none; }
+#${NOT_INTERESTED_ID}:hover { background: #0f0f0f; }
+#${NOT_INTERESTED_ID}:focus-visible { outline: 2px solid #3ea6ff; outline-offset: 2px; }
+#${NOT_INTERESTED_ID} svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 #${STUDY_ID} { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; font-family: Roboto, Arial, sans-serif; font-size: 13px; color: var(--youtube-side-text); }
 #${STUDY_ID} [hidden], #${BELOW_ID}:not([${ACTIVE_ATTRIBUTE}="true"]) > #${STUDY_ID} { display: none !important; }
 #${BELOW_ID}[${ACTIVE_ATTRIBUTE}="true"][${VIEW_ATTRIBUTE}] > #${STUDY_ID} { height: 100%; margin-bottom: 0; }

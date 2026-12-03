@@ -4,7 +4,7 @@ Everything the developer dashboard asks for when publishing YouTube Side 1.1.0. 
 
 ## Package
 
-Upload `packages/youtube-side-chrome/distribution-zip/youtube-side-v1.1.0.zip`, built with `pnpm package`. The store currently has 1.0.5, so 1.1.0 is a valid update. Permissions compared with 1.0.5: `unlimitedStorage` is added, so notes are never limited by Chrome's 10 MB extension storage quota; it has no permission warning, so it does not prompt. The content script now matches only `https://www.youtube.com/*` instead of every youtube.com subdomain (YouTube Music and Studio have no watch page for it to work on); a narrower host permission never prompts either. Existing users get the update without a permission prompt.
+Upload `packages/youtube-side-chrome/distribution-zip/youtube-side-v1.1.0.zip`, built with `pnpm package`. The store currently has 1.0.5, so 1.1.0 is a valid update. Permissions compared with 1.0.5: `unlimitedStorage` is added, so notes are never limited by Chrome's 10 MB extension storage quota; it has no permission warning, so it does not prompt. The content script now matches only `https://www.youtube.com/*` instead of every youtube.com subdomain (YouTube Music and Studio have no watch page for it to work on); a narrower host permission never prompts either. Existing users get the update without a permission prompt. The package built on 15 November does not hold the Shorts switch and the Not interested button; run `pnpm package` again before uploading.
 
 ## Summary
 
@@ -45,8 +45,12 @@ Layout
 • Can invert its text automatically when the video behind a transparent panel is bright
 • Follows YouTube's light and dark themes
 
+Across YouTube (two switches; nothing changes until you use them)
+• Hide Shorts: no Shorts in the guide, on the home page, in subscriptions, in search, or on channels; a link to a Short opens it as a normal video
+• Not interested in one click: a button on the recommended video under your pointer does what "Not interested" in its menu does, and YouTube's Undo still works
+
 Privacy
-YouTube Side has no analytics and sends nothing to its developer. Your settings, bookmarks, and notes stay in your browser's extension storage, and backups are files you save yourself. Transcripts come from YouTube itself, only when you open the Transcript view, and are never saved; only lines you quote into your notes are kept.
+YouTube Side has no analytics and sends nothing to its developer. Your settings, bookmarks, and notes stay in your browser's extension storage, and backups are files you save yourself. Transcripts come from YouTube itself, only when you open the Transcript view, and are never saved; only lines you quote into your notes are kept. The Not interested button chooses YouTube's own menu entry, so the choice goes to YouTube exactly as when you make it yourself.
 
 More for YouTube from the same developer: https://watch.plurid.com
 ```
@@ -78,6 +82,12 @@ Refreshed, in `about/images/`: `promo-1.png` (small promo tile, 440×280) and `p
 YouTube Side makes a YouTube video's supporting information easier to use while watching: it shows the description, comments, live chat, transcript, chapters, and the user's own notes in a panel beside the video, and keeps those notes in a local library.
 ```
 
+Review risk, for the owner to decide before uploading: the Shorts switch and the Not interested button act outside the watch page and are not "supporting information", so a reviewer can read them as a second purpose and ask for them to be removed or moved to another extension. The statement above is left as published. If the two stay in this extension, this wording covers them:
+
+```text
+YouTube Side lets the viewer arrange YouTube around the video they chose to watch: it shows the description, comments, live chat, transcript, chapters, and the user's own notes in a panel beside the video, keeps those notes in a local library, and, when asked, hides Shorts and adds a one-click "Not interested" to recommended videos.
+```
+
 **Permission justification, `storage`:**
 
 ```text
@@ -93,13 +103,13 @@ Bookmarks and notes are kept per video, locally, for as many videos as the user 
 **Host permission justification (content script on `https://www.youtube.com/*`):**
 
 ```text
-The extension rearranges the YouTube watch page to show the video's details beside the player and adds the study panel. It runs only on www.youtube.com and reads only what YouTube shows there.
+The extension rearranges the YouTube watch page to show the video's details beside the player and adds the study panel. With two optional switches it also hides Shorts on YouTube's pages and adds a one-click "Not interested" button to recommended videos, which clicks YouTube's own menu entry. It runs only on www.youtube.com and reads only what YouTube shows there.
 ```
 
 **Remote code:** No. All code ships in the package; the extension loads no remote scripts.
 
-**Data usage:** the current declaration ("will not collect or use your data") stays accurate. Nothing is sent to the developer or any third party. Settings, bookmarks, notes, and the video titles and channel names saved with them stay in local extension storage; backups are files the user saves. Transcripts are read from YouTube's own page while the user has the Transcript view open, kept in memory for at most three videos, and never stored or transmitted, except lines the user quotes into their own notes. Keep the three certifications checked: not sold to third parties, not used for purposes unrelated to the item's single purpose, and not used to determine creditworthiness.
+**Data usage:** the current declaration ("will not collect or use your data") stays accurate. Nothing is sent to the developer or any third party. Settings, bookmarks, notes, and the video titles and channel names saved with them stay in local extension storage; backups are files the user saves. Transcripts are read from YouTube's own page while the user has the Transcript view open, kept in memory for at most three videos, and never stored or transmitted, except lines the user quotes into their own notes. The Not interested button clicks YouTube's own menu entry in the user's page; YouTube receives that choice as it does when the user makes it by hand, and the extension neither reads nor keeps it. Keep the three certifications checked: not sold to third parties, not used for purposes unrelated to the item's single purpose, and not used to determine creditworthiness.
 
 ## Before submitting
 
-Run through the signed-in release checklist in `docs/ARCHITECTURE.md` (Building, testing, and releasing).
+Run through the signed-in release checklist in `docs/ARCHITECTURE.md` (Building, testing, and releasing). The Not interested button has been run only signed out, where YouTube offers no such entry: click it once on the home page while signed in and use YouTube's Undo.
